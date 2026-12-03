@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 if not exist kingpinrevolutions.exe (
-  echo Once Kurulum.exe dosyasini calistirin.
+  echo Please run Setup.exe first.
   pause
   exit /b 1
 )

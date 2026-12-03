@@ -20,27 +20,27 @@ gamepad support and a refreshed menu.
 1. Go to the [**Releases**](../../releases/latest) page and download `KingpinRev.zip` (~1.1 GB).
 2. Extract the **whole** zip to a folder on your hard disk, for example `D:\Games\KingpinRev`
    or `Documents\KingpinRev`. Do not run it from inside the zip, and avoid `Program Files`.
-3. Run **`Kurulum.exe`** (the installer; "Kurulum" means "setup"). It will:
+3. Run **`Setup.exe`**. It will:
    - verify the extracted files (SHA-256),
    - find your Kingpin installation (Steam/GOG; it asks for the folder if it can't find it),
    - copy your original `main` folder next to the mod,
    - create `kingpinrevolutions.exe` by applying a 33-byte menu patch to a *copy* of your own `kingpin.exe`,
    - write an initial `config.cfg` and create Desktop and Start Menu shortcuts.
-4. Start the game with the **Kingpin Revolutions** shortcut (or `Baslat.cmd`).
+4. Start the game with the **Kingpin Revolutions** shortcut (or `Launch.cmd`).
    Do not double-click `kingpinrevolutions.exe` directly: the mod folder is selected by the
    shortcut's `+set game kingpinrevolutions` argument.
 
-Running `Kurulum.exe` again is safe; your settings and saves are kept.
+Running `Setup.exe` again is safe; your settings and saves are kept.
 
-Windows SmartScreen or your antivirus may warn about `Kurulum.exe` because it is unsigned.
+Windows SmartScreen or your antivirus may warn about `Setup.exe` because it is unsigned.
 Its full source is in [`installer/kurulum.c`](installer/kurulum.c).
 
 ### Installer options
 
 | Option | Meaning |
 |---|---|
-| `--sessiz` | Silent mode (no prompts) |
-| `--kisayol-yok` | Do not create shortcuts |
+| `--silent` | Silent mode (no prompts) |
+| `--no-shortcut` | Do not create shortcuts |
 | `--kingpin <dir>` | Use this Kingpin folder instead of auto-detecting |
 
 ## Controls
@@ -76,7 +76,7 @@ Delete the folder and the shortcuts. Your original Kingpin installation is untou
 | `kingpinrevolutions\pak3.pak` | High-resolution character, object and weapon textures |
 | `kingpinrevolutions\gamex86.dll` | Game logic (must stay a loose file) |
 | `opengl32.dll` | OpenGL wrapper with the post effects ([`wrapper/wrapper.c`](wrapper/wrapper.c)) |
-| `wsock32.dll` | MH's Kingpin 1.21 engine patch (see `belgeler\mh-patch.txt`) |
+| `wsock32.dll` | MH's Kingpin 1.21 engine patch (see `docs\mh-patch.txt`) |
 
 ## Building from source
 

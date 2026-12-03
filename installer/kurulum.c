@@ -44,12 +44,12 @@ static void out(const wchar_t *fmt, ...) {
 }
 static void bekle(void) {
     if (g_sessiz) return;
-    out(L"\nÇıkmak için Enter'a basın...");
+    out(L"\nPress Enter to exit...");
     getchar();
 }
 static void hata(const wchar_t *fmt, ...) {
     wchar_t buf[1536]; va_list ap; va_start(ap, fmt); _vsnwprintf(buf, 1535, fmt, ap); va_end(ap); buf[1535] = 0;
-    out(L"\n  HATA: %ls\n", buf);
+    out(L"\n  ERROR: %ls\n", buf);
     bekle();
     ExitProcess(1);
 }
@@ -69,7 +69,7 @@ static int icerir(const wchar_t *s, const wchar_t *sub) {
 typedef struct { BCRYPT_ALG_HANDLE a; BCRYPT_HASH_HANDLE h; } sha_t;
 static void sha_basla(sha_t *s) {
     if (BCryptOpenAlgorithmProvider(&s->a, BCRYPT_SHA256_ALGORITHM, NULL, 0) || BCryptCreateHash(s->a, &s->h, NULL, 0, NULL, 0, 0))
-        hata(L"SHA-256 başlatılamadı.");
+        hata(L"Failed to initialize SHA-256.");
 }
 static void sha_bitir(sha_t *s, char hex[65]) {
     unsigned char d[32]; int i;
@@ -179,7 +179,7 @@ static int klasor_sec(wchar_t *dst) {
     BROWSEINFOW bi; PIDLIST_ABSOLUTE pidl; wchar_t disp[MAX_PATH];
     CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     memset(&bi, 0, sizeof(bi)); bi.pszDisplayName = disp;
-    bi.lpszTitle = L"Kingpin: Life of Crime kurulum klasörünü seçin (içinde kingpin.exe ve main klasörü olan klasör)";
+    bi.lpszTitle = L"Select your Kingpin: Life of Crime installation folder (containing kingpin.exe and the main folder)";
     bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
     pidl = SHBrowseForFolderW(&bi);
     if (!pidl) return 0;
@@ -189,21 +189,21 @@ static int klasor_sec(wchar_t *dst) {
 static void kingpin_bul(const wchar_t *arg, wchar_t *kdir) {
     wchar_t found[MAX_PATH];
     if (arg) {
-        if (!gecerli_kingpin(arg)) hata(L"'%ls' içinde kingpin.exe ve main\\Pak0.pak bulunamadı.", arg);
+        if (!gecerli_kingpin(arg)) hata(L"'%ls' does not contain kingpin.exe and main\\Pak0.pak.", arg);
         wcscpy(kdir, arg); return;
     }
-    if (steam_ara(found)) out(L"  Steam'de bulundu: %ls\n", found);
-    else if (gog_ara(found)) out(L"  GOG'da bulundu: %ls\n", found);
+    if (steam_ara(found)) out(L"  Found in Steam: %ls\n", found);
+    else if (gog_ara(found)) out(L"  Found in GOG: %ls\n", found);
     else found[0] = 0;
     if (found[0]) {
         if (g_sessiz) { wcscpy(kdir, found); return; }
-        out(L"  Bu kurulum kullanılsın mı? [Enter = evet, H = başka klasör seç] ");
-        { char l[32] = {0}; fgets(l, sizeof(l), stdin); if (l[0] != 'h' && l[0] != 'H') { wcscpy(kdir, found); return; } }
-    } else out(L"  Kingpin kurulumu otomatik bulunamadı. Klasörü kendiniz seçin.\n");
+        out(L"  Use this installation? [Enter = yes, N = choose another folder] ");
+        { char l[32] = {0}; fgets(l, sizeof(l), stdin); if (l[0] != 'n' && l[0] != 'N' && l[0] != 'c' && l[0] != 'C' && l[0] != 'h' && l[0] != 'H') { wcscpy(kdir, found); return; } }
+    } else out(L"  Could not find Kingpin automatically. Please select the folder.\n");
     for (;;) {
-        if (!klasor_sec(found)) hata(L"Klasör seçilmedi. Kurulum iptal edildi.");
+        if (!klasor_sec(found)) hata(L"No folder selected. Setup cancelled.");
         if (gecerli_kingpin(found)) { wcscpy(kdir, found); return; }
-        out(L"  Seçilen klasörde kingpin.exe ve main\\Pak0.pak yok. Tekrar deneyin.\n");
+        out(L"  Selected folder does not contain kingpin.exe and main\\Pak0.pak. Try again.\n");
     }
 }
 
@@ -220,7 +220,7 @@ static void kopyala(const wchar_t *src, const wchar_t *dst, int top, int gercek,
     wchar_t pat[MAX_PATH]; WIN32_FIND_DATAW fd; HANDLE h;
     _snwprintf(pat, MAX_PATH - 1, L"%ls\\*", src); pat[MAX_PATH - 1] = 0;
     h = FindFirstFileW(pat, &fd);
-    if (h == INVALID_HANDLE_VALUE) { if (top) hata(L"'%ls' okunamadı.", src); return; }
+    if (h == INVALID_HANDLE_VALUE) { if (top) hata(L"Could not read '%ls'.", src); return; }
     if (gercek) CreateDirectoryW(dst, NULL);
     do {
         wchar_t s[MAX_PATH], d[MAX_PATH]; int klasor = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
@@ -239,13 +239,13 @@ static void kopyala(const wchar_t *src, const wchar_t *dst, int top, int gercek,
                 }
                 if (!atla) {
                     SetFileAttributesW(d, FILE_ATTRIBUTE_NORMAL);
-                    if (!CopyFileW(s, d, FALSE)) { FindClose(h); hata(L"Kopyalanamadı: %ls (hata %lu). Disk dolu olabilir.", d, GetLastError()); }
+                    if (!CopyFileW(s, d, FALSE)) { FindClose(h); hata(L"Failed to copy: %ls (error %lu). Disk may be full.", d, GetLastError()); }
                     SetFileAttributesW(d, FILE_ATTRIBUTE_NORMAL);
                 }
                 st->done += size;
                 if (st->total) {
                     int p = (int)(st->done * 100 / st->total);
-                    if (p != st->last) { st->last = p; out(L"\r  Kopyalanıyor... %3d%%  (%lu / %lu MB)", p, (unsigned long)(st->done >> 20), (unsigned long)(st->total >> 20)); }
+                    if (p != st->last) { st->last = p; out(L"\r  Copying... %3d%%  (%lu / %lu MB)", p, (unsigned long)(st->done >> 20), (unsigned long)(st->total >> 20)); }
                 }
             }
         }
@@ -272,18 +272,18 @@ static void kisayollar(const wchar_t *exe) {
     PWSTR dir = NULL; wchar_t lnk[MAX_PATH]; int n = 0;
     if (g_kisayol_dizin) {
         yol(lnk, g_kisayol_dizin, L"Kingpin Revolutions.lnk");
-        out(kisayol_yap(lnk, exe, g_root) ? L"  Kısayol oluşturuldu: %ls\n" : L"  Kısayol oluşturulamadı: %ls\n", lnk);
+        out(kisayol_yap(lnk, exe, g_root) ? L"  Shortcut created: %ls\n" : L"  Failed to create shortcut: %ls\n", lnk);
         return;
     }
     if (SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_Desktop, 0, NULL, &dir)) && dir) {
-        yol(lnk, dir, L"Kingpin Revolutions.lnk"); if (kisayol_yap(lnk, exe, g_root)) { out(L"  Masaüstü kısayolu oluşturuldu.\n"); n++; }
+        yol(lnk, dir, L"Kingpin Revolutions.lnk"); if (kisayol_yap(lnk, exe, g_root)) { out(L"  Desktop shortcut created.\n"); n++; }
         CoTaskMemFree(dir); dir = NULL;
     }
     if (SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_Programs, 0, NULL, &dir)) && dir) {
-        yol(lnk, dir, L"Kingpin Revolutions.lnk"); if (kisayol_yap(lnk, exe, g_root)) { out(L"  Başlat menüsü kısayolu oluşturuldu.\n"); n++; }
+        yol(lnk, dir, L"Kingpin Revolutions.lnk"); if (kisayol_yap(lnk, exe, g_root)) { out(L"  Start Menu shortcut created.\n"); n++; }
         CoTaskMemFree(dir);
     }
-    if (!n) out(L"  Kısayol oluşturulamadı; Baslat.cmd dosyasını kullanabilirsiniz.\n");
+    if (!n) out(L"  Could not create shortcuts; you can use Launch.cmd instead.\n");
 }
 
 /* ------------------------------------------------------------------ ana akis */
@@ -295,89 +295,89 @@ int kur_wmain(int argc, wchar_t **argv) { /* birim testi icin: test programi ken
     wchar_t kdir[MAX_PATH], p[MAX_PATH], q[MAX_PATH], exe_yolu[MAX_PATH]; const wchar_t *arg_k = NULL; int i;
     wchar_t *c; DWORD len = 0; unsigned char *b; char hx[65]; cstat_t st;
     for (i = 1; i < argc; i++) {
-        if (!wcscmp(argv[i], L"--sessiz")) g_sessiz = 1;
-        else if (!wcscmp(argv[i], L"--kisayol-yok")) g_kisayol = 0;
+        if (!wcscmp(argv[i], L"--silent") || !wcscmp(argv[i], L"--sessiz")) g_sessiz = 1;
+        else if (!wcscmp(argv[i], L"--no-shortcut") || !wcscmp(argv[i], L"--kisayol-yok")) g_kisayol = 0;
         else if (!wcscmp(argv[i], L"--kingpin") && i + 1 < argc) arg_k = argv[++i];
-        else if (!wcscmp(argv[i], L"--kisayol-dizin") && i + 1 < argc) g_kisayol_dizin = argv[++i];
+        else if ((!wcscmp(argv[i], L"--shortcut-dir") || !wcscmp(argv[i], L"--kisayol-dizin")) && i + 1 < argc) g_kisayol_dizin = argv[++i];
     }
-    SetConsoleTitleW(L"Kingpin Revolutions Kurulum");
+    SetConsoleTitleW(L"Kingpin Revolutions Setup");
     GetModuleFileNameW(NULL, g_root, MAX_PATH);
     c = wcsrchr(g_root, L'\\'); if (c) *c = 0;
-    out(L"\n  ==============================================\n   KINGPIN REVOLUTIONS - Kurulum\n  ==============================================\n\n");
+    out(L"\n  ==============================================\n   KINGPIN REVOLUTIONS - Setup\n  ==============================================\n\n");
 
     /* 1. paket tam mi */
-    out(L"[1/5] Oyun dosyaları doğrulanıyor\n");
-    yol(p, g_root, GAME_DIR L"\\gamex86.dll"); if (!var_mi(p)) hata(L"%ls bulunamadı. Klasörün tamamını kopyaladınız mı?", p);
-    yol(p, g_root, L"opengl32.dll"); if (!var_mi(p)) hata(L"opengl32.dll bulunamadı. Klasörün tamamını kopyaladınız mı?");
-    yol(p, g_root, L"wsock32.dll"); if (!var_mi(p)) hata(L"wsock32.dll bulunamadı. Klasörün tamamını kopyaladınız mı?");
+    out(L"[1/5] Verifying game files\n");
+    yol(p, g_root, GAME_DIR L"\\gamex86.dll"); if (!var_mi(p)) hata(L"%ls not found. Did you extract the entire folder?", p);
+    yol(p, g_root, L"opengl32.dll"); if (!var_mi(p)) hata(L"opengl32.dll not found. Did you extract the entire folder?");
+    yol(p, g_root, L"wsock32.dll"); if (!var_mi(p)) hata(L"wsock32.dll not found. Did you extract the entire folder?");
     for (i = 0; i < PAK_SAYISI; i++) {
         wchar_t ad[64], et[96]; MultiByteToWideChar(CP_ACP, 0, PAKLAR[i].ad, -1, ad, 64);
         _snwprintf(q, MAX_PATH - 1, GAME_DIR L"\\%ls", ad); yol(p, g_root, q);
         _snwprintf(et, 95, L"%ls", ad);
-        if (!sha_dosya(p, hx, et)) hata(L"%ls bulunamadı. Klasörün tamamını kopyaladınız mı?", ad);
-        if (strcmp(hx, PAKLAR[i].sha)) hata(L"%ls bozuk (kopyalama sırasında hasar görmüş olabilir). Klasörü yeniden kopyalayın.", ad);
-        out(L"\r  %ls tamam.        \n", ad);
+        if (!sha_dosya(p, hx, et)) hata(L"%ls not found. Did you extract the entire folder?", ad);
+        if (strcmp(hx, PAKLAR[i].sha)) hata(L"%ls is corrupted (it may have been damaged during extraction). Please re-extract the folder.", ad);
+        out(L"\r  %ls OK.        \n", ad);
     }
 
     /* 2. yazma izni */
-    yol(p, g_root, GAME_DIR L"\\yazma_testi.tmp");
-    if (!dosya_yaz(p, "x", 1)) hata(L"Bu klasöre yazılamıyor: %ls\n  Klasörü Belgelerim, Masaüstü veya D:\\Oyunlar gibi bir yere taşıyıp tekrar deneyin (Program Files olmaz).", g_root);
+    yol(p, g_root, GAME_DIR L"\\write_test.tmp");
+    if (!dosya_yaz(p, "x", 1)) hata(L"Cannot write to this folder: %ls\n  Move the folder to Documents, Desktop, or D:\\Games and try again (not Program Files).", g_root);
     DeleteFileW(p);
 
     /* 3. Kingpin'i bul ve dogrula */
-    out(L"\n[2/5] Kingpin: Life of Crime kurulumu aranıyor\n");
+    out(L"\n[2/5] Locating Kingpin: Life of Crime installation\n");
     kingpin_bul(arg_k, kdir);
-    out(L"  Kullanılacak kurulum: %ls\n", kdir);
+    out(L"  Using installation: %ls\n", kdir);
     yol(p, kdir, L"kingpin.exe"); b = dosya_oku(p, &len);
-    if (!b) hata(L"kingpin.exe okunamadı.");
+    if (!b) hata(L"Could not read kingpin.exe.");
     sha_buf(b, len, hx);
-    if (strcmp(hx, KAYNAK_EXE_SHA)) hata(L"Bu kingpin.exe, Kingpin v1.21 değil.\n  Resmî 1.21 yamasını kurup tekrar deneyin. (Steam ve GOG sürümleri zaten 1.21'dir.)");
+    if (strcmp(hx, KAYNAK_EXE_SHA)) hata(L"This kingpin.exe is not Kingpin v1.21.\n  Install the official 1.21 patch and try again. (Steam and GOG versions are already 1.21.)");
     {   /* yama */
         int k; DWORD off;
         for (k = 0; k < EXE_YAMA_N; k++) {
             off = EXE_YAMA[k].off;
-            if (off >= len || b[off] != EXE_YAMA[k].eski) hata(L"kingpin.exe yama noktası beklenenden farklı (%d).", k);
+            if (off >= len || b[off] != EXE_YAMA[k].eski) hata(L"kingpin.exe patch offset mismatch (%d).", k);
             b[off] = EXE_YAMA[k].yeni;
         }
         sha_buf(b, len, hx);
-        if (strcmp(hx, HEDEF_EXE_SHA)) hata(L"Yamalanan exe doğrulanamadı.");
+        if (strcmp(hx, HEDEF_EXE_SHA)) hata(L"Patched exe verification failed.");
         yol(exe_yolu, g_root, GAME_EXE);
-        if (!dosya_yaz(exe_yolu, b, len)) hata(L"%ls yazılamadı.", exe_yolu);
+        if (!dosya_yaz(exe_yolu, b, len)) hata(L"Could not write %ls.", exe_yolu);
         free(b);
     }
     yol(p, kdir, L"ref_gl.dll"); b = dosya_oku(p, &len);
-    if (!b) hata(L"ref_gl.dll okunamadı.");
+    if (!b) hata(L"Could not read ref_gl.dll.");
     sha_buf(b, len, hx);
-    if (strcmp(hx, REFGL_SHA)) hata(L"ref_gl.dll beklenen v1.21 sürümü değil.");
-    yol(p, g_root, L"ref_gl.dll"); if (!dosya_yaz(p, b, len)) hata(L"ref_gl.dll yazılamadı.");
+    if (strcmp(hx, REFGL_SHA)) hata(L"ref_gl.dll is not the expected v1.21 version.");
+    yol(p, g_root, L"ref_gl.dll"); if (!dosya_yaz(p, b, len)) hata(L"Could not write ref_gl.dll.");
     free(b);
-    out(L"  kingpin.exe doğrulandı ve %ls oluşturuldu.\n", GAME_EXE);
+    out(L"  kingpin.exe verified and %ls created.\n", GAME_EXE);
 
     /* 4. main */
-    out(L"\n[3/5] Oyunun orijinal dosyaları kopyalanıyor (main klasörü)\n");
+    out(L"\n[3/5] Copying original game files (main folder)\n");
     yol(p, kdir, L"main"); yol(q, g_root, L"main");
-    if (!_wcsicmp(p, q)) out(L"  main zaten bu klasörde, atlanıyor.\n");
+    if (!_wcsicmp(p, q)) out(L"  main is already in this folder, skipping.\n");
     else {
         ULARGE_INTEGER free_b, tot, tot2; memset(&st, 0, sizeof(st)); st.last = -1;
         kopyala(p, q, 1, 0, &st);
         if (GetDiskFreeSpaceExW(g_root, &free_b, &tot, &tot2) && free_b.QuadPart < st.total + (500ull << 20))
-            hata(L"Diskte yeterli yer yok: %lu MB gerekli, %lu MB boş.", (unsigned long)((st.total >> 20) + 500), (unsigned long)(free_b.QuadPart >> 20));
+            hata(L"Not enough free disk space: %lu MB required, %lu MB available.", (unsigned long)((st.total >> 20) + 500), (unsigned long)(free_b.QuadPart >> 20));
         kopyala(p, q, 1, 1, &st);
-        out(L"\r  Kopyalanıyor... 100%%  (%d dosya)                    \n", st.count);
+        out(L"\r  Copying... 100%%  (%d files)                    \n", st.count);
     }
 
     /* 5. ayarlar */
-    out(L"\n[4/5] Ayarlar hazırlanıyor\n");
+    out(L"\n[4/5] Preparing settings\n");
     yol(p, g_root, L"kingpin.ini"); if (!var_mi(p)) dosya_yaz(p, "skipintro=1", 11);
     yol(p, g_root, GAME_DIR L"\\config.cfg");
-    if (!var_mi(p)) { dosya_yaz(p, CONFIG_SABLON, (DWORD)strlen(CONFIG_SABLON)); out(L"  İlk ayar dosyası yazıldı.\n"); }
-    else out(L"  Mevcut ayarlarınız korundu.\n");
+    if (!var_mi(p)) { dosya_yaz(p, CONFIG_SABLON, (DWORD)strlen(CONFIG_SABLON)); out(L"  Initial config.cfg written.\n"); }
+    else out(L"  Existing settings preserved.\n");
 
     /* 6. kisayol */
-    out(L"\n[5/5] Kısayollar\n");
-    if (g_kisayol) kisayollar(exe_yolu); else out(L"  Atlandı.\n");
+    out(L"\n[5/5] Shortcuts\n");
+    if (g_kisayol) kisayollar(exe_yolu); else out(L"  Skipped.\n");
 
-    out(L"\n  KURULUM TAMAM.\n  Oyunu masaüstündeki 'Kingpin Revolutions' kısayolundan veya Baslat.cmd ile başlatın.\n");
+    out(L"\n  SETUP COMPLETE.\n  Launch the game from the 'Kingpin Revolutions' Desktop shortcut or Launch.cmd.\n");
     bekle();
     return 0;
 }

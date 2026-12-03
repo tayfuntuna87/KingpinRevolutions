@@ -87,7 +87,7 @@ def main():
             sys.exit(f"{OUT} dolu ve bu betigin uretimi degil; elle bosaltin ya da baska klasor verin.")
         shutil.rmtree(OUT)
     (OUT / "kingpinrevolutions").mkdir(parents=True)
-    (OUT / "belgeler").mkdir()
+    (OUT / "docs").mkdir()
     (OUT / MARK).write_text("Bu klasor dagitim_olustur.py tarafindan uretilir; elle duzenlemeyin.\n")
     try:
         import ctypes
@@ -123,9 +123,9 @@ def main():
     # ---- program dosyalari ------------------------------------------------------
     shutil.copy2(MOD / "gamex86.dll", OUT / "kingpinrevolutions" / "gamex86.dll")
     shutil.copy2(GAME / "wsock32.dll", OUT / "wsock32.dll")
-    shutil.copy2(GAME / "patch.txt", OUT / "belgeler" / "mh-patch.txt")
-    shutil.copy2(HERE / "Baslat.cmd", OUT / "Baslat.cmd")
-    (OUT / "BENI-OKU.txt").write_bytes(b"\xef\xbb\xbf" + (HERE / "BENI-OKU.txt").read_text(encoding="utf-8").replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8"))
+    shutil.copy2(GAME / "patch.txt", OUT / "docs" / "mh-patch.txt")
+    shutil.copy2(HERE / "Launch.cmd", OUT / "Launch.cmd")
+    (OUT / "README.txt").write_bytes(b"\xef\xbb\xbf" + (HERE / "README.txt").read_text(encoding="utf-8").replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8"))
     r = subprocess.run([str(CLANG), "-shared", "-O2", "wrapper.c", "opengl32.def", "-o", str(OUT / "opengl32.dll")],
                        cwd=PROJ / "kingpin-gl-wrapper", capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
@@ -158,17 +158,17 @@ def main():
          "\n".join(c_str(l + "\n") for l in cfg) + ";"]
     (TMP / "kur_veri.h").write_text("\n".join(h) + "\n")
 
-    # ---- Kurulum.exe ----------------------------------------------------------------
+    # ---- Setup.exe ----------------------------------------------------------------
     for f in ("kurulum.c", "kurulum.manifest", "kurulum.rc"):
         shutil.copy2(HERE / f, TMP / f)
     r = subprocess.run([str(WINDRES), "kurulum.rc", "-O", "coff", "-o", "kurulum_res.o"], cwd=TMP, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     r = subprocess.run([str(CLANG), "-O2", "-s", "-municode", "-static", "-Wall", "-Wno-unused-function", "kurulum.c", "kurulum_res.o",
-                        "-o", str(OUT / "Kurulum.exe"), "-lbcrypt", "-lole32", "-luuid", "-lshell32", "-ladvapi32"],
+                        "-o", str(OUT / "Setup.exe"), "-lbcrypt", "-lole32", "-luuid", "-lshell32", "-ladvapi32"],
                        cwd=TMP, capture_output=True, text=True)
     print(r.stderr[-3000:] if r.stderr.strip() else "", end="")
-    assert r.returncode == 0, "Kurulum.exe derlenemedi"
-    print("Kurulum.exe derlendi")
+    assert r.returncode == 0, "Setup.exe derlenemedi"
+    print("Setup.exe derlendi")
 
     toplam = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
     print(f"\nHazir: {OUT}  ({toplam / 1e6:.0f} MB)")
