@@ -324,34 +324,29 @@ int kur_wmain(int argc, wchar_t **argv) { /* birim testi icin: test programi ken
     if (!dosya_yaz(p, "x", 1)) hata(L"Cannot write to this folder: %ls\n  Move the folder to Documents, Desktop, or D:\\Games and try again (not Program Files).", g_root);
     DeleteFileW(p);
 
-    /* 3. Kingpin'i bul ve dogrula */
+    /* 3. Locate and copy Kingpin executable & renderer (runtime patch handles Steam/GOG differences) */
     out(L"\n[2/5] Locating Kingpin: Life of Crime installation\n");
     kingpin_bul(arg_k, kdir);
     out(L"  Using installation: %ls\n", kdir);
     yol(p, kdir, L"kingpin.exe"); b = dosya_oku(p, &len);
     if (!b) hata(L"Could not read kingpin.exe.");
+    if (len < 65536 || b[0] != 'M' || b[1] != 'Z')
+        hata(L"kingpin.exe is not a valid Windows executable (size %lu bytes).", (unsigned long)len);
     sha_buf(b, len, hx);
-    if (strcmp(hx, KAYNAK_EXE_SHA)) hata(L"This kingpin.exe is not Kingpin v1.21.\n  Install the official 1.21 patch and try again. (Steam and GOG versions are already 1.21.)");
-    {   /* yama */
-        int k; DWORD off;
-        for (k = 0; k < EXE_YAMA_N; k++) {
-            off = EXE_YAMA[k].off;
-            if (off >= len || b[off] != EXE_YAMA[k].eski) hata(L"kingpin.exe patch offset mismatch (%d).", k);
-            b[off] = EXE_YAMA[k].yeni;
-        }
-        sha_buf(b, len, hx);
-        if (strcmp(hx, HEDEF_EXE_SHA)) hata(L"Patched exe verification failed.");
-        yol(exe_yolu, g_root, GAME_EXE);
-        if (!dosya_yaz(exe_yolu, b, len)) hata(L"Could not write %ls.", exe_yolu);
-        free(b);
-    }
+    yol(exe_yolu, g_root, GAME_EXE);
+    if (!dosya_yaz(exe_yolu, b, len)) hata(L"Could not write %ls.", exe_yolu);
+    free(b);
+    if (!strcmp(hx, KAYNAK_EXE_SHA))
+        out(L"  kingpin.exe verified (retail v1.21) and copied as %ls.\n", GAME_EXE);
+    else
+        out(L"  kingpin.exe copied as %ls (Steam/GOG/variant build; runtime patch active).\n", GAME_EXE);
+
     yol(p, kdir, L"ref_gl.dll"); b = dosya_oku(p, &len);
     if (!b) hata(L"Could not read ref_gl.dll.");
-    sha_buf(b, len, hx);
-    if (strcmp(hx, REFGL_SHA)) hata(L"ref_gl.dll is not the expected v1.21 version.");
+    if (len < 4096 || b[0] != 'M' || b[1] != 'Z')
+        hata(L"ref_gl.dll is not a valid DLL.");
     yol(p, g_root, L"ref_gl.dll"); if (!dosya_yaz(p, b, len)) hata(L"Could not write ref_gl.dll.");
     free(b);
-    out(L"  kingpin.exe verified and %ls created.\n", GAME_EXE);
 
     /* 4. main */
     out(L"\n[3/5] Copying original game files (main folder)\n");

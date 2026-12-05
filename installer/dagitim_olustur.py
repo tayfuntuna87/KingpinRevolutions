@@ -140,6 +140,9 @@ def main():
     assert (GAME / "ref_gl.dll").read_bytes() == (v121 / "ref_gl.dll").read_bytes(), "ref_gl.dll v1.21'den farkli"
     cfg_atla = ("set adr", "set vid_size", "set vid_xpos", "set vid_ypos", "set hostname", "set name ", "set skin ")
     cfg = [l for l in (MOD / "config.cfg").read_text(errors="ignore").splitlines() if not l.startswith(cfg_atla)]
+    cfg_text = "\n".join(cfg) + "\n"
+    (OUT / "kingpin.ini").write_text("skipintro=1", encoding="ascii")
+    (OUT / "kingpinrevolutions" / "config.cfg").write_text(cfg_text, encoding="ascii")
 
     def c_str(s):
         return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'

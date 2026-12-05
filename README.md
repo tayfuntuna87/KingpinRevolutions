@@ -6,36 +6,46 @@ light shafts, widescreen, right-click aim, dual pistols (akimbo), ragdoll physic
 gamepad support and a refreshed menu.
 
 > This package does **not** contain the original game. You need your own copy of
-> Kingpin: Life of Crime (Steam or GOG). The installer takes what it needs from your copy
-> and never writes to your original installation.
+> Kingpin: Life of Crime (Steam or GOG). Neither installation method modifies your original
+> `kingpin.exe` on disk.
 
 ## Requirements
 
 - Windows 10 or 11, a GPU with OpenGL support
-- Kingpin: Life of Crime, **v1.21** (the Steam and GOG versions are 1.21)
+- Kingpin: Life of Crime, **v1.21** (Steam and GOG versions are 1.21)
 - About 2 GB of free disk space
 
 ## Installation
 
-1. Go to the [**Releases**](../../releases/latest) page and download `KingpinRev.zip` (~1.1 GB).
-2. Extract the **whole** zip to a folder on your hard disk, for example `D:\Games\KingpinRev`
+Go to the [**Releases**](../../releases/latest) page and download `KingpinRev.zip` (~1.1 GB).
+You can install it **with the installer** or **portable (without running any installer)**:
+
+### Option A: Using `Setup.exe` (recommended for a separate folder)
+
+1. Extract the **whole** zip to a clean folder on your hard disk, for example `D:\Games\KingpinRev`
    or `Documents\KingpinRev`. Do not run it from inside the zip, and avoid `Program Files`.
-3. Run **`Setup.exe`**. It will:
-   - verify the extracted files (SHA-256),
+2. Run **`Setup.exe`**. It will:
+   - verify the extracted mod files (SHA-256),
    - find your Kingpin installation (Steam/GOG; it asks for the folder if it can't find it),
-   - copy your original `main` folder next to the mod,
-   - create `kingpinrevolutions.exe` by applying a 33-byte menu patch to a *copy* of your own `kingpin.exe`,
-   - write an initial `config.cfg` and create Desktop and Start Menu shortcuts.
-4. Start the game with the **Kingpin Revolutions** shortcut (or `Launch.cmd`).
-   Do not double-click `kingpinrevolutions.exe` directly: the mod folder is selected by the
-   shortcut's `+set game kingpinrevolutions` argument.
+   - copy your original `main` folder, `kingpin.exe` (as `kingpinrevolutions.exe`), and `ref_gl.dll`
+     into the mod folder without modifying your original installation,
+   - create Desktop and Start Menu shortcuts (and keep existing `config.cfg` / saves).
+3. Start the game with the **Kingpin Revolutions** shortcut (or `Launch.cmd`).
 
-Running `Setup.exe` again is safe; your settings and saves are kept.
+### Option B: Portable / No Installer
 
-Windows SmartScreen or your antivirus may warn about `Setup.exe` because it is unsigned.
-Its full source is in [`installer/kurulum.c`](installer/kurulum.c).
+If you prefer not to run `Setup.exe`:
 
-### Installer options
+1. Extract `KingpinRev.zip` directly into your existing Kingpin folder (next to `kingpin.exe`,
+   `ref_gl.dll`, and the `main\` folder) — **or** copy `kingpin.exe`, `ref_gl.dll`, and `main\`
+   from your Kingpin installation into the extracted `KingpinRev` folder.
+2. Delete `Setup.exe` if you want; it is not needed at runtime.
+3. Run **`Launch.cmd`** (or launch `kingpin.exe +set game kingpinrevolutions`).
+
+> **Note:** Do not double-click `kingpin.exe` or `kingpinrevolutions.exe` directly without
+> `+set game kingpinrevolutions`, otherwise the vanilla game will launch instead of the mod.
+
+### Installer CLI options
 
 | Option | Meaning |
 |---|---|
@@ -57,15 +67,38 @@ Find a second pistol to use dual pistols (akimbo). If your GPU is weak, open the
 
 ## Uninstall
 
-Delete the folder and the shortcuts. Your original Kingpin installation is untouched.
+- If you used **Option A**: delete the `KingpinRev` folder and the shortcuts. Your original
+  Kingpin installation is untouched.
+- If you used **Option B** inside your Kingpin folder: delete `Setup.exe`, `Launch.cmd`,
+  `README.txt`, `opengl32.dll`, `wsock32.dll`, `kingpin.ini`, `docs\`, and `kingpinrevolutions\`.
 
 ## Troubleshooting
 
-- **Installer says the Kingpin version is not 1.21**: it only patches the known v1.21
-  `kingpin.exe`. Open an issue with your store (Steam/GOG) and the installer message.
-- **"ReadLevel: function pointers have moved"** when loading an old save: the save was made
-  with an older build of the game DLL. New saves work.
-- Settings and saves live in `kingpinrevolutions\` (`config.cfg`, `save\`).
+- **Game launches in vanilla mode (no mod menu / textures):**
+  You probably ran `kingpin.exe` or `kingpinrevolutions.exe` directly. Always start via the
+  **Kingpin Revolutions** shortcut or `Launch.cmd` (which passes `+set game kingpinrevolutions`).
+- **Steam or GOG `kingpin.exe` previously gave a "not v1.21" error:**
+  `Setup.exe` no longer rejects Steam/GOG `kingpin.exe` variants by fixed SHA-256, and the
+  menu/raytrace patch is now applied in memory by `opengl32.dll` at launch. If you are on a
+  much older pre-1.21 retail disc install (v1.0/v1.1), install the official Kingpin 1.21 patch
+  first so `wsock32.dll` and the gameplay DLL match.
+- **Steam Overlay / Steam DRM issues:**
+  If Steam refuses to launch `kingpinrevolutions.exe` from outside the Steam folder, either
+  use **Option B (Portable)** inside your Steam Kingpin folder or launch via Steam with
+  `+set game kingpinrevolutions` in Launch Options.
+- **Windows SmartScreen or antivirus flags `Setup.exe`, `opengl32.dll`, or `wsock32.dll`:**
+  These binaries are unsigned, and DLL wrappers (`opengl32.dll` / `wsock32.dll`) can trigger
+  heuristic false positives. Restore any quarantined file and add an exclusion for the mod
+  folder. Full source for the installer and OpenGL wrapper is in this repository.
+- **Cannot write to folder / settings don't save:**
+  Do not place the mod inside `Program Files`. Move it to `D:\Games\KingpinRev` or
+  `Documents\KingpinRev`.
+- **Low FPS or graphical glitches on older GPUs:**
+  Open the console (`` ` ``) and run `gl_multisample 0`. Settings and saves live in
+  `kingpinrevolutions\config.cfg` and `kingpinrevolutions\save\`.
+- **"ReadLevel: function pointers have moved" when loading an old save:**
+  The save was created with an older build of `gamex86.dll`. Start a new game or load a
+  newer save.
 
 ## What is in the package
 
@@ -75,7 +108,7 @@ Delete the folder and the shortcuts. Your original Kingpin installation is untou
 | `kingpinrevolutions\pak2.pak` | High-resolution environment textures |
 | `kingpinrevolutions\pak3.pak` | High-resolution character, object and weapon textures |
 | `kingpinrevolutions\gamex86.dll` | Game logic (must stay a loose file) |
-| `opengl32.dll` | OpenGL wrapper with the post effects ([`wrapper/wrapper.c`](wrapper/wrapper.c)) |
+| `opengl32.dll` | OpenGL wrapper with post effects & runtime menu patch ([`wrapper/wrapper.c`](wrapper/wrapper.c)) |
 | `wsock32.dll` | MH's Kingpin 1.21 engine patch (see `docs\mh-patch.txt`) |
 
 ## Building from source
@@ -89,4 +122,4 @@ for reference rather than as a ready-to-run build.
 - Kingpin: Life of Crime and all its original assets belong to their respective rights
   holders and are not included here.
 - `wsock32.dll`: MH's engine patch for Kingpin 1.21, redistributed with its original notes.
-- Textures, effects, akimbo work and installer: the Kingpin Revolutions author.
+- Textures, effects, akimbo work and installer: Tayfun Tuna (Kingpin Revolutions).

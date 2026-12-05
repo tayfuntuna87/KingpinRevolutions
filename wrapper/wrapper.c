@@ -3847,6 +3847,7 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
         LogMsg("[INIT] System opengl32.dll loaded from %s (base %p)\n", sysPath, hSysGL);
         PadInstall();
         WobbleMenuInstall();
+        ExeMenuPatchInstall();
 
         sys_GlmfBeginGlsBlock = (void*)GetProcAddress(hSysGL, "GlmfBeginGlsBlock");
         sys_GlmfCloseMetaFile = (void*)GetProcAddress(hSysGL, "GlmfCloseMetaFile");
